@@ -218,3 +218,31 @@ form button{width:100%}
 #order fieldset{margin:0;padding:0;border:0;min-inline-size:0}
 #order :disabled{cursor:default}
 #order button:disabled{opacity:.42}
+
+.contact{display:flex;align-items:center;justify-content:space-between;gap:26px;padding:clamp(54px,7vw,128px) var(--pad)}
+.contact h2{font-size:clamp(35px,5.7vw,112px)}
+.contact button{flex:none}
+#order .demo-note{font-size:15px;color:#565650;margin:20px 0}
+#quote-summary{font-size:1.04em;font-weight:550}
+#order .cta{margin-top:4px}
+#order input{border-radius:0}
+#order [role=status]{font-size:15px}
+@media(max-width:610px){
+  :root{--pad:5.7vw}
+  .hero{height:100svh}
+  .intro{left:calc(var(--pad) - .45vw);top:15.5%}
+  h1{font-size:min(11.25vw,9.5svh);line-height:1.12}
+  .foot p{top:calc(24% + min(25.2vw,21.3svh) + 4.7svh);font-size:clamp(15px,4.35vw,22px);max-width:76vw;line-height:1.44;text-wrap:pretty}
+  .preview{max-width:100%;font-size:clamp(13px,3.98vw,17px)}
+  header{margin-top:max(3.75svh,env(safe-area-inset-top));padding-left:4.5vw}
+  header .cta{padding-inline:1.13em}
+  .contact{align-items:flex-start;flex-direction:column;gap:24px}
+  .contact .cta{min-height:50px}
+  #order{padding-top:max(68px,env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+}
+@media(max-width:350px){
+  header .cta{font-size:13px;padding-inline:.96em}
+  .preview{gap:.62em}
+  .preview img{width:2.1em}
+  #menu{gap:6px}
+}

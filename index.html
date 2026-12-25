@@ -12,15 +12,15 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://sedrcoin.github.io/potolki/ceiling.webp">
 <meta property="og:url" content="https://sedrcoin.github.io/potolki/">
-<link rel="stylesheet" href="site.css?v=bbfb94b125">
+<link rel="stylesheet" href="site.css?v=10bfdb47f1">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Service","serviceType":"Замер и монтаж натяжных потолков","url":"https://sedrcoin.github.io/potolki/","areaServed":["Санкт-Петербург","Ленинградская область","Петергоф","Пушкин","Стрельна","Павловск","Ломоносов"]}
 </script>
-<script defer src="site.js?v=bbfb94b125"></script>
-<link rel="stylesheet" href="builder.css?v=bbfb94b125">
-<script type="module" src="builder.js?v=bbfb94b125"></script>
-<link rel="stylesheet" href="reels.css?v=bbfb94b125">
-<script type="module" src="reels.js?v=bbfb94b125"></script>
+<script defer src="site.js?v=10bfdb47f1"></script>
+<link rel="stylesheet" href="builder.css?v=10bfdb47f1">
+<script type="module" src="builder.js?v=10bfdb47f1"></script>
+<link rel="stylesheet" href="reels.css?v=10bfdb47f1">
+<script type="module" src="reels.js?v=10bfdb47f1"></script>
 </head>
 <body>
 <main>
@@ -142,7 +142,6 @@
 </div>
 <div class="controls"><div class="track"><div></div></div><button data-step="-1">Назад</button><button data-step="1">Дальше</button></div>
 </section>
-<div class="after-works">
 <section id="types" class="block">
 <div class="section-head"><h2>Решения</h2><p>Визуализации интерьеров</p></div>
 <div class="solutions">
@@ -237,8 +236,14 @@
     </form>
   </div>
 </section>
-</div>
+<footer class="contact">
+  <h2>Записаться на замер</h2>
+  <button class="cta" data-order>Оставить заявку</button>
+</footer>
 </main>
+<dialog id="reels" aria-label="Рилсы с объектов">
+  <button class="reel-exit" aria-label="Закрыть рилсы" autofocus>×</button>
+</dialog>
 <dialog id="large-room" aria-label="Просмотр потолка на весь экран"></dialog>
 <dialog id="size" aria-labelledby="size-heading">
   <button class="close" aria-label="Закрыть" autofocus>×</button>
@@ -255,18 +260,20 @@
   <h2 id="cart-title">Корзина</h2>
   <div id="rooms"></div>
   <div class="cart-end"><p>Итого <strong id="cart-total"></strong></p>
-  <button id="another" class="cta">Ещё комната</button>
+  <button class="cta" id="checkout" data-order>Заказать замер</button>
+  <button id="another">Ещё комната</button>
   <button id="save-estimate">Скачать смету</button></div>
 </dialog>
 <dialog id="order" aria-labelledby="heading"><button class="close" aria-label="Закрыть" autofocus>×</button>
 <h2 id="heading">Заказать замер</h2>
-<form data-demo><p>Онлайн-запись пока недоступна.</p>
-<fieldset disabled>
+<form data-demo>
+<p id="quote-summary" hidden></p>
+<fieldset>
 <label>Имя<input name="name" autocomplete="given-name" maxlength="60"></label>
 <label>Телефон<input required name="phone" type="tel" autocomplete="tel" maxlength="24" placeholder="+7"></label>
 <label>Город или район<input name="area" maxlength="80"></label>
-<label class="consent"><input type="checkbox" required>Согласен на обработку данных для связи по заявке</label>
-<button class="cta">Отправить заявку</button></fieldset></form>
+<p class="demo-note">Отправка пока не подключена. Заявку можно скачать на своё устройство.</p>
+<button class="cta">Скачать заявку</button></fieldset></form>
 <p role="status"></p></dialog>
 <dialog id="viewer" aria-label="Просмотр работ">
 <button class="close" aria-label="Закрыть" autofocus>×</button>

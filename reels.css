@@ -1,33 +1,34 @@
-.reel-phone,.reel-toggle,.reel-exit,.reel-fit{display:none}
+.reel-phone,.reel-toggle,.reel-fit{display:none}
 @media (max-width:750px),(pointer:coarse) and (max-width:1024px){
   html{scroll-behavior:auto}
   .reel-phone{display:block;flex:none;width:1.55em;height:auto}
   .preview{padding-right:1em;gap:.7em}
-  .reel-toggle{display:grid;place-items:center;min-height:44px;min-width:44px}
-  #works:not(.reel-mode) .section-head{flex-flow:row wrap;align-items:center;gap:14px}
-  #works:not(.reel-mode) .section-head h2{flex:1}
-  #works:not(.reel-mode) .filters{flex-basis:100%}
-  html.has-reels{scroll-snap-type:y mandatory}
-  .has-reels #top,.has-reels .after-works{scroll-snap-align:start}
-  /* WebKit can force links inside an oversized snap area back to its start. */
-  @supports (-webkit-touch-callout:none) or (font:-apple-system-body){
-    html.has-reels{scroll-snap-type:y proximity}
-    .has-reels #top,.has-reels .after-works{scroll-snap-align:none}
-  }
-  .has-reels #top{height:100svh}
-  #works.reel-mode{padding:0;margin:0;border-radius:0;overflow:visible}
-  .reel-mode .controls,.reel-mode .section-head{display:none}
-  .reel-mode .rail{display:block;overflow:visible;scroll-snap-type:none;margin:0;padding:0}
-  /* Safari changes dvh as it hides its toolbars. Keep all snap offsets fixed. */
-  .reel-mode .reel{position:relative;height:100vh;height:100lvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:var(--ink)}
-  .reel-mode .frame{height:100%;border-radius:0;cursor:pointer;aspect-ratio:auto}
-  .reel-mode .frame:active{opacity:1}
-  .reel-mode .whole img{object-fit:contain}
-  .reel-mode .reel-exit,.reel-mode figcaption{position:absolute;background:var(--page);color:var(--ink)}
-  .reel-mode .reel-exit{display:block;right:var(--pad);top:calc(16px + env(safe-area-inset-top));width:44px;height:44px;font:32px/1 Arial}
-  .reel-mode figcaption{bottom:calc(18px + env(safe-area-inset-bottom));bottom:calc(100lvh - 100dvh + 18px + env(safe-area-inset-bottom));left:var(--pad);right:var(--pad);border-radius:26px;min-height:52px;padding:4px 8px 4px 18px;gap:6px;overflow:hidden;font-size:clamp(15px,4.05vw,20px);line-height:1.12;font-weight:550}
-  .reel-mode figcaption button{display:block;color:inherit;margin:0;padding:0 12px;min-height:44px;font-size:.88em;white-space:nowrap;font-weight:450}
-  .reel-mode .frame:after{display:none}
-  .reel-mode figcaption:has(.play):after{content:'';position:absolute;inset:auto 0 0;height:3px;background:var(--ink);transform:scaleX(var(--progress,0));transform-origin:left;transition:transform .23s linear}
+  .reel-toggle{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 15px;background:var(--page);color:var(--ink);font-size:15px;font-weight:550}
+  .reel-toggle svg{width:17px}
+  #works .section-head{flex-flow:row wrap;align-items:center;gap:16px 8px}
+  #works .section-head h2{flex:1;font-size:clamp(28px,8.75vw,57px)}
+  #works .filters{flex-basis:100%}
 }
-@media(max-width:350px){.preview img:nth-child(2){display:none}}
+@media(max-width:350px){
+  .preview img:nth-child(2){display:none}
+  .reel-toggle{padding-inline:10px;font-size:14px}
+}
+html:has(#reels[open]){overflow:hidden}
+#reels{position:fixed;inset:0;padding:0;margin:0;max-width:none;max-height:none;width:100%;height:100dvh;background:var(--ink);color:var(--page);overflow:hidden;animation:none}
+#reels::backdrop{background:#121210d0}
+#reels .rail{width:100%;height:100%;display:block;overflow:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scroll-padding:0;margin:0;padding:0}
+#reels figure{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+#reels .frame{height:100%;border-radius:0;cursor:pointer;aspect-ratio:auto}
+#reels .frame:active{opacity:1}
+#reels .whole img{object-fit:contain}
+.reel-exit,#reels figcaption{position:absolute;background:var(--page);color:var(--ink)}
+.reel-exit{z-index:2;right:var(--pad);top:calc(16px + env(safe-area-inset-top));width:44px;height:44px;font:32px/1 Arial}
+#reels figcaption{bottom:calc(18px + env(safe-area-inset-bottom));left:var(--pad);right:var(--pad);border-radius:26px;min-height:52px;padding:4px 8px 4px 18px;gap:6px;overflow:hidden;font-size:clamp(15px,4.05vw,20px);line-height:1.12;font-weight:550}
+#reels figcaption button{display:block;color:inherit;margin:0;padding:0 12px;min-height:44px;font-size:.88em;white-space:nowrap;font-weight:450}
+#reels .frame:after{display:none}
+#reels figcaption:has(.play):after{content:'';position:absolute;inset:auto 0 0;height:3px;background:var(--ink);transform:scaleX(var(--progress,0));transform-origin:left;transition:transform .23s linear}
+@media(prefers-reduced-motion:no-preference){
+  #reels[open]::backdrop{animation:dim .32s ease-out}
+  #reels[open] figcaption,.reel-exit{animation:appear .38s .19s var(--ease) backwards}
+  @keyframes dim{from{opacity:0}}
+}

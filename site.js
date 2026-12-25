@@ -47,8 +47,8 @@ const ratios = new Map()
 const paused = new Set()
 
 function syncPlayback() {
-  const canPlay=!document.hidden && !document.querySelector('dialog[open]')
-  const reels=works.classList.contains('reel-mode')
+  const canPlay=!document.hidden && !document.querySelector('dialog[open]:not(#reels)')
+  const reels=$('#reels').open
   for (const v of videos) {
     const active = canPlay && visible.has(v) && !paused.has(v) && !v.closest('figure').hidden &&
       (!reels || ratios.get(v)>=.45)
@@ -75,7 +75,7 @@ for (const video of videos) {
     syncPlayback()
   }
   video.ontimeupdate = () => {
-    const target=works.classList.contains('reel-mode')?btn.parentNode:video.parentNode
+    const target=$('#reels').open?btn.parentNode:video.parentNode
     target.style.setProperty('--progress', video.currentTime / video.duration || 0)
   }
   btn.onclick = () => {
@@ -96,7 +96,7 @@ all('dialog').forEach(el=>mediaObserver.observe(el,{attributes:true,attributeFil
 const frames = () => items.filter(item => !item.hidden)
 const motion = () => reduced.matches ? 'instant' : 'smooth'
 function updateTrack() {
-  if(works.classList.contains('reel-mode') || !rail.scrollWidth)return
+  if($('#reels').open || !rail.scrollWidth)return
   const max = rail.scrollWidth - rail.clientWidth
   const position = Math.max(0, Math.min(rail.scrollLeft, max))
   $('.track div').style.transform = 'translateX(' + position / rail.scrollWidth * 100 + '%) scaleX(' + rail.clientWidth / rail.scrollWidth + ')'
@@ -203,13 +203,24 @@ order.onclick = e => {
 }
 form.onsubmit = async e => {
   e.preventDefault()
-  if (form.hasAttribute("data-demo")) return
   const data = Object.fromEntries(new FormData(form))
   if (!/^[78]?\d{10}$/.test(data.phone.replace(/[ ()+-]/g,''))) {
     statusText.textContent = 'Проверьте номер телефона'
     return
   }
   const btn = form.querySelector('button')
+  if(form.hasAttribute('data-demo')){
+    const lines=['Заявка на замер',data.name,data.phone,data.area,'',form.dataset.estimate]
+    const file=new Blob(['\uFEFF',lines.join('\n')],{type:'text/plain;charset=utf-8'})
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(file)
+    link.download='Заявка на замер.txt'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+    statusText.textContent='Заявка подготовлена для скачивания. Данные не отправлялись.'
+    return
+  }
+  data.estimate=form.dataset.estimate
   btn.disabled = true
   statusText.textContent = 'Отправляем…'
   try {

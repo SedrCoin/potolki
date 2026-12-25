@@ -10,48 +10,54 @@ const phone = `<svg class="reel-phone" viewBox="0 0 24 30" width="24" height="30
 preview.insertAdjacentHTML('beforeend',phone)
 const toggle = document.createElement('button')
 toggle.className='reel-toggle'
-toggle.innerHTML=phone
-toggle.setAttribute('aria-label','Смотреть работы вертикально')
+toggle.innerHTML=phone+'Рилсы'
+toggle.setAttribute('aria-haspopup','dialog')
 works.querySelector('h2').after(toggle)
+const reelDialog=document.querySelector('#reels')
+const closeReels=reelDialog.querySelector('.reel-exit')
+const slot=document.createElement('div')
+slot.className='rail-slot'
+let previousLeft=0, closing=false
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 
-// One set of media for both layouts. The browser handles swipes and momentum.
-let dismissed=false
-let selected=0
-function layout() {
-  const reels=mobile.matches && !dismissed
-  works.classList.toggle('reel-mode',reels)
-  document.documentElement.classList.toggle('has-reels',reels)
-  rail.tabIndex=reels?-1:0
-  if(reels) {
-    works.querySelector('[data-filter=all]').setAttribute('aria-pressed','true')
-    works.querySelectorAll('[data-filter]:not([data-filter=all])').forEach(btn=>btn.setAttribute('aria-pressed','false'))
-    items.forEach(item=>{item.hidden=false})
-    rail.scrollLeft=0
-  }
+// Reparent the existing media only while the fullscreen viewer is open.
+// The gallery keeps its height, current filter and horizontal position.
+function openFeed(source){
+  if(reelDialog.open)return
+  const rect=source.getBoundingClientRect()
+  previousLeft=rail.scrollLeft
+  slot.style.height=rail.offsetHeight+'px'
+  rail.replaceWith(slot)
+  reelDialog.append(rail)
+  reelDialog.showModal()
+  rail.scrollTo({top:0,left:0,behavior:'instant'})
+  works.dispatchEvent(new Event('gallerylayout'))
+  if(reduce.matches)return
+  const inset=[rect.top,innerWidth-rect.right,innerHeight-rect.bottom,rect.left].map(x=>Math.max(0,x)+'px').join(' ')
+  reelDialog.animate([
+    {clipPath:'inset('+inset+' round 36px)'},
+    {clipPath:'inset(0px 0px 0px 0px round 0px)'}
+  ],{duration:480,easing:'cubic-bezier(.22,.75,.19,1)'})
+  rail.animate([{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:540,easing:'ease-out'})
+}
+function dismiss(){
+  if(!reelDialog.open||closing)return
+  if(reduce.matches)return reelDialog.close()
+  closing=true
+  reelDialog.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(3%) scale(.97)'}],
+    {duration:185,easing:'ease-in'}).finished.then(()=>reelDialog.close())
+}
+closeReels.onclick=dismiss
+reelDialog.oncancel=e=>{e.preventDefault();dismiss()}
+reelDialog.onclose=()=>{
+  closing=false
+  slot.replaceWith(rail)
+  rail.scrollTo({left:previousLeft,top:0,behavior:'instant'})
   works.dispatchEvent(new Event('gallerylayout'))
 }
-function openFeed(index) {
-  dismissed=false
-  layout()
-  items[index].scrollIntoView({block:'start',behavior:'instant'})
-}
-items.forEach((item,index)=>{
-  item.classList.add('reel')
+items.forEach(item=>{
   const bar=item.querySelector('figcaption')
   const frame=item.querySelector('.frame')
-  const exit=document.createElement('button')
-  exit.className='reel-exit'
-  exit.setAttribute('aria-label','Вернуться в галерею')
-  exit.textContent='×'
-  exit.onclick=()=>{
-    dismissed=true
-    selected=index
-    layout()
-    rail.scrollTo({left:item.offsetLeft-items[0].offsetLeft,behavior:'instant'})
-    works.scrollIntoView({behavior:'instant'})
-    toggle.focus({preventScroll:true})
-  }
-  item.append(exit)
   if(!item.querySelector('video')){
     const whole=document.createElement('button')
     whole.className='reel-fit'
@@ -60,7 +66,7 @@ items.forEach((item,index)=>{
     bar.append(whole)
   }
   frame.addEventListener('click',e=>{
-    if(!works.classList.contains('reel-mode'))return
+    if(!reelDialog.open)return
     e.stopImmediatePropagation()
     bar.querySelector('button').click()
   },true)
@@ -68,8 +74,6 @@ items.forEach((item,index)=>{
 preview.addEventListener('click',e=>{
   if(!mobile.matches || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)return
   e.preventDefault()
-  openFeed(0)
+  openFeed(preview)
 })
-toggle.onclick=()=>openFeed(selected)
-mobile.addEventListener('change',layout)
-layout()
+toggle.onclick=()=>openFeed(toggle)

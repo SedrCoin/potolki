@@ -1,4 +1,4 @@
-import { createRoom } from './room.js?v=bbfb94b125'
+import { createRoom } from './room.js?v=10bfdb47f1'
 
 // Примерные ставки с монтажом, в рублях. Материалы и работы считаются один раз.
 const finishes = {
@@ -210,6 +210,10 @@ function updateCart(){
     btn.querySelector('span').textContent='('+items.length+')'
   })
   $('header [data-order]').hidden=!!items.length
+  const summary=$('#quote-summary')
+  summary.hidden=!items.length
+  summary.textContent=items.length?'Смета на '+number(round(items.reduce((sum,c)=>sum+c.area,0)))+' м², '+money(grandTotal()):''
+  $('#order form').dataset.estimate=items.length?estimateText():''
 }
 function showCart(){
   const target=$('#rooms')
@@ -245,11 +249,14 @@ function showCart(){
 }
 document.querySelectorAll('[data-cart]').forEach(btn=>btn.onclick=showCart)
 $('#another').onclick=()=>{load(empty());cart.close();$('#area').scrollIntoView()}
-$('#save-estimate').onclick=()=>{
-  const text=['Натяжные потолки. Предварительная смета с монтажом','',
+function estimateText(){
+  return ['Натяжные потолки. Предварительная смета с монтажом','',
     ...items.flatMap((c,i)=>['Комната '+(i+1)+'. '+finishes[c.finish][0],
       ...lines(c).map(l=>l.text+' = '+money(l.sum)), 'За комнату '+money(total(c)), '']),
     'Итого '+money(grandTotal()),'Цены ориентировочные.'].join('\n')
+}
+$('#save-estimate').onclick=()=>{
+  const text=estimateText()
   const link=document.createElement('a')
   link.download='Смета потолков.txt'
   link.href=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'}))
