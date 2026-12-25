@@ -29,11 +29,18 @@ export function createRoom(canvas){
   let mode='room', config, width, height, drag, targets=[], space
   let scale, centerX, centerY
   const project=(x,z)=>[centerX+(x-.5)*config.width*scale,centerY-(z-.5)*config.depth*scale]
-  const observer=new IntersectionObserver(async events=>{
-    if(!events.some(e=>e.isIntersecting))return
+  let initTimer,loading=false
+  function deferScene(){
+    clearTimeout(initTimer)
+    initTimer=setTimeout(initialize,130)
+  }
+  async function initialize(){
+    if(loading)return
+    loading=true
+    window.removeEventListener('scroll',deferScene)
     observer.disconnect()
     try{
-      const {buildSpace}=await import('./space.js?v=086bc47a3d')
+      const {buildSpace}=await import('./space.js?v=bbfb94b125')
       space=buildSpace(studio.querySelector('#space'))
       space.update(config)
       draw()
@@ -42,7 +49,16 @@ export function createRoom(canvas){
       studio.querySelector('[data-view=room]').hidden=true
       view('plan')
     }
-  },{rootMargin:'500px'})
+  }
+  const observer=new IntersectionObserver(entries=>{
+    if(entries.at(-1).isIntersecting){
+      window.addEventListener('scroll',deferScene,{passive:true})
+      deferScene()
+    }else{
+      window.removeEventListener('scroll',deferScene)
+      clearTimeout(initTimer)
+    }
+  },{rootMargin:'180px'})
   observer.observe(studio)
   function path(points){
     ctx.beginPath()
@@ -140,11 +156,16 @@ export function createRoom(canvas){
     const target=[...targets].reverse().find(t=>Math.hypot(t.center[0]-x,t.center[1]-y)<=t.r)
     if(!target)return
     canvas.setPointerCapture(e.pointerId)
-    drag={x,y,target,id:e.pointerId}
+    drag={x,y,target,id:e.pointerId,pending:e.pointerType==='touch'&&!canvas.closest('dialog')}
   }
   canvas.onpointermove=e=>{
     if(!drag||drag.id!==e.pointerId)return
     const [x,y]=mouse(e)
+    if(drag.pending){
+      const dx=Math.abs(x-drag.x),dy=Math.abs(y-drag.y)
+      if(dx<7||dy>dx)return
+      drag.pending=false
+    }
     const {point,p,w,d,inset}=drag.target
     point.x=clamp(.5+(p[0]+x-drag.x-centerX-inset*scale/2)/(w*scale),.02,.98)
     point.z=clamp(.5-(p[1]+y-drag.y-centerY)/(d*scale),.02,.98)

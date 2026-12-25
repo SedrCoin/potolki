@@ -37,30 +37,35 @@ titleObserver.observe(line)
 alignTitle()
 
 const rail = $('.rail')
+const works = $('#works')
 const items = all('.rail figure')
 const viewer = $('#viewer')
 const order = $('#order')
 const videos = all('.rail video')
 const visible = new Set()
+const ratios = new Map()
 const paused = new Set()
 
 function syncPlayback() {
+  const canPlay=!document.hidden && !document.querySelector('dialog[open]')
+  const reels=works.classList.contains('reel-mode')
   for (const v of videos) {
-    const active = visible.has(v) && !document.hidden && !paused.has(v) &&
-      !document.querySelector('dialog[open]') && !v.closest('figure').hidden
+    const active = canPlay && visible.has(v) && !paused.has(v) && !v.closest('figure').hidden &&
+      (!reels || ratios.get(v)>=.45)
     if (active && v.paused) v.play().catch(() => {
-      if (visible.has(v) && v.paused) v.closest('figure').querySelector('.play').textContent = 'Смотреть'
+      if (visible.has(v) && v.paused && (ratios.get(v) || 0)>=.45) v.closest('figure').querySelector('.play').textContent = 'Смотреть'
     })
     if (!active && !v.paused) v.pause()
   }
 }
 const visibility = new IntersectionObserver(entries => {
   for (const e of entries) {
+    ratios.set(e.target,e.intersectionRatio)
     if (e.isIntersecting) visible.add(e.target)
     else visible.delete(e.target)
   }
   syncPlayback()
-})
+},{threshold:[0,.45]})
 for (const video of videos) {
   const btn = video.closest('figure').querySelector('.play')
   video.muted = true
@@ -70,7 +75,8 @@ for (const video of videos) {
     syncPlayback()
   }
   video.ontimeupdate = () => {
-    video.parentNode.style.setProperty('--progress', video.currentTime / video.duration || 0)
+    const target=works.classList.contains('reel-mode')?btn.parentNode:video.parentNode
+    target.style.setProperty('--progress', video.currentTime / video.duration || 0)
   }
   btn.onclick = () => {
     if (video.paused) {
@@ -84,11 +90,13 @@ for (const video of videos) {
   }
 }
 document.addEventListener('visibilitychange', syncPlayback)
-order.addEventListener('close', syncPlayback)
+const mediaObserver=new MutationObserver(syncPlayback)
+all('dialog').forEach(el=>mediaObserver.observe(el,{attributes:true,attributeFilter:['open']}))
 
 const frames = () => items.filter(item => !item.hidden)
 const motion = () => reduced.matches ? 'instant' : 'smooth'
 function updateTrack() {
+  if(works.classList.contains('reel-mode') || !rail.scrollWidth)return
   const max = rail.scrollWidth - rail.clientWidth
   const position = Math.max(0, Math.min(rail.scrollLeft, max))
   $('.track div').style.transform = 'translateX(' + position / rail.scrollWidth * 100 + '%) scaleX(' + rail.clientWidth / rail.scrollWidth + ')'
@@ -97,6 +105,7 @@ function updateTrack() {
   $('.controls').hidden = max < 1
 }
 rail.addEventListener('scroll', updateTrack, { passive:true })
+works.addEventListener('gallerylayout',()=>{updateTrack();syncPlayback()})
 new ResizeObserver(updateTrack).observe(rail)
 all('.controls button').forEach(button => button.onclick = () => {
   const forward = button.dataset.step === '1'
@@ -173,7 +182,8 @@ if (!reduced.matches) {
         })
     })
   }, {threshold:.05})
-  all('.frame, .block h2, .section-head, article').forEach(el => appear.observe(el))
+  const targets=matchMedia('(max-width:750px),(pointer:coarse)').matches?'.block h2, .block .section-head':'.frame, .block h2, .section-head, article'
+  all(targets).forEach(el => appear.observe(el))
 }
 
 const form = $('#order form')

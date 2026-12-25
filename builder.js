@@ -1,4 +1,4 @@
-import { createRoom } from './room.js?v=086bc47a3d'
+import { createRoom } from './room.js?v=bbfb94b125'
 
 // Примерные ставки с монтажом, в рублях. Материалы и работы считаются один раз.
 const finishes = {
@@ -21,6 +21,31 @@ const cart = $('#cart')
 const money = x => x.toLocaleString('ru-RU',{maximumFractionDigits:2}) + ' ₽'
 const number = x => String(x).replace('.',',')
 const room = createRoom($('#model'))
+const studio=$('.studio')
+const largeRoom=$('#large-room')
+const expand=$('#expand-room')
+const panels=[...form.querySelectorAll('[data-panel]')]
+function selectPanel(value) {
+  $('.configuration').dataset.active=value
+  for(const btn of panels)btn.setAttribute('aria-pressed',btn.dataset.panel===value)
+}
+for(const btn of panels)btn.onclick=()=>selectPanel(btn.dataset.panel)
+function expandLabel(text) {
+  expand.title=text
+  expand.setAttribute('aria-label',text)
+}
+expand.onclick=()=>{
+  if(largeRoom.open){largeRoom.close();return}
+  largeRoom.append(studio)
+  expandLabel('Свернуть')
+  largeRoom.showModal()
+  expand.focus({preventScroll:true})
+}
+largeRoom.onclose=()=>{
+  $('.studio-slot').append(studio)
+  expandLabel('На весь экран')
+  expand.focus({preventScroll:true})
+}
 const storageKey = 'potolki-basket-v2'
 let items = []
 let editing = null
@@ -127,6 +152,7 @@ function refresh(){
   room.set(current)
 }
 function load(config,id=null){
+  selectPanel('room')
   current=structuredClone(config)
   model.value=current.model
   editing=id

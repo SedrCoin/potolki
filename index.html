@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Натяжные потолки в Санкт-Петербурге и Ленобласти | Замер и монтаж</title>
 <meta name="description" content="Установка натяжных потолков в Санкт-Петербурге и Ленинградской области. Подбираем полотно, освещение и карнизы, составляем смету на замере. Фото и видео с объектов.">
@@ -11,15 +12,15 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://sedrcoin.github.io/potolki/ceiling.webp">
 <meta property="og:url" content="https://sedrcoin.github.io/potolki/">
-<link rel="stylesheet" href="site.css?v=086bc47a3d">
+<link rel="stylesheet" href="site.css?v=bbfb94b125">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Service","serviceType":"Замер и монтаж натяжных потолков","url":"https://sedrcoin.github.io/potolki/","areaServed":["Санкт-Петербург","Ленинградская область","Петергоф","Пушкин","Стрельна","Павловск","Ломоносов"]}
 </script>
-<script defer src="site.js?v=086bc47a3d"></script>
-<link rel="stylesheet" href="builder.css?v=086bc47a3d">
-<script type="module" src="builder.js?v=086bc47a3d"></script>
-<link rel="stylesheet" href="reels.css?v=086bc47a3d">
-<script type="module" src="reels.js?v=086bc47a3d"></script>
+<script defer src="site.js?v=bbfb94b125"></script>
+<link rel="stylesheet" href="builder.css?v=bbfb94b125">
+<script type="module" src="builder.js?v=bbfb94b125"></script>
+<link rel="stylesheet" href="reels.css?v=bbfb94b125">
+<script type="module" src="reels.js?v=bbfb94b125"></script>
 </head>
 <body>
 <main>
@@ -141,6 +142,7 @@
 </div>
 <div class="controls"><div class="track"><div></div></div><button data-step="-1">Назад</button><button data-step="1">Дальше</button></div>
 </section>
+<div class="after-works">
 <section id="types" class="block">
 <div class="section-head"><h2>Решения</h2><p>Визуализации интерьеров</p></div>
 <div class="solutions">
@@ -180,6 +182,7 @@
     <button class="bag" data-cart hidden>Корзина <span></span></button>
   </div>
   <div class="builder">
+    <div class="studio-slot">
     <div class="studio">
       <img id="room-image" src="studio.webp" alt="" loading="lazy">
       <canvas id="model" aria-label="Интерьер комнаты"></canvas>
@@ -189,11 +192,20 @@
         <button data-view="plan" aria-pressed="false">План</button>
       </div>
       <button id="reset-camera" hidden>Вернуть ракурс</button>
+      <button id="expand-room" aria-label="На весь экран" title="На весь экран">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5M3 12v5h5m4 0h5v-5"/></svg>
+      </button>
       <p class="hint" hidden></p>
     </div>
+    </div>
     <form id="estimate" novalidate>
-      <div class="configuration">
-        <label class="finish">Потолок<select id="finish" name="finish"></select></label>
+      <div class="config-tabs" role="group" aria-label="Настройки комнаты">
+        <button type="button" aria-pressed="true" data-panel="room">Потолок</button>
+        <button type="button" aria-pressed="false" data-panel="light">Освещение</button>
+      </div>
+      <div class="configuration" data-active="room">
+        <div class="room-options">
+        <label class="finish">Полотно<select id="finish" name="finish"></select></label>
         <div class="quantity">
           <div>Площадь<button id="dimensions" type="button" aria-label="Изменить размеры комнаты"></button></div>
           <label class="measure"><input name="area" inputmode="decimal" aria-label="Площадь комнаты" autocomplete="off"><b>м²</b></label>
@@ -202,6 +214,8 @@
           <div>Скрытый карниз<small id="rail-price"></small></div>
           <button type="button" id="cornice" aria-pressed="false">Добавить</button>
         </div>
+        </div>
+        <div class="light-options">
         <label class="quantity">
           <span>Подсветка<small id="led-price"></small></span>
           <select name="led" aria-label="Расположение подсветки">
@@ -213,6 +227,7 @@
           </select>
         </label>
         <div id="quantities"></div>
+        </div>
       </div>
       <div class="result">
         <div><small id="estimate-note">Примерно с монтажом</small>
@@ -222,7 +237,9 @@
     </form>
   </div>
 </section>
+</div>
 </main>
+<dialog id="large-room" aria-label="Просмотр потолка на весь экран"></dialog>
 <dialog id="size" aria-labelledby="size-heading">
   <button class="close" aria-label="Закрыть" autofocus>×</button>
   <h2 id="size-heading">Размеры комнаты</h2>

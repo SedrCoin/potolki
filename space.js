@@ -1,4 +1,4 @@
-import * as T from './graphics.js?v=086bc47a3d'
+import * as T from './graphics.js?v=bbfb94b125'
 
 const H=2.85
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi))
@@ -117,7 +117,8 @@ void main(){
 
 export function buildSpace(canvas){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'})
-  renderer.setPixelRatio(clamp(window.devicePixelRatio||1,1.5,2))
+  const coarse=matchMedia('(pointer:coarse)').matches
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,coarse?1.5:2))
   const camera=new T.PerspectiveCamera(72,1,.02,180)
   const scene=new T.Scene()
   scene.background=new T.Color(0xf0f0ee)
@@ -126,11 +127,13 @@ export function buildSpace(canvas){
   sun.position.set(-5,3,-2)
   scene.add(sun)
   const room=new T.Group()
+  const fixtures=new T.Group()
+  const templates=new Map()
   const ray=new T.Raycaster()
   const planeY=new T.Plane(new T.Vector3(0,1,0),-H)
   const hit=new T.Vector3()
   let picks=[]
-  scene.add(room)
+  scene.add(room,fixtures)
   const loader=new T.TextureLoader()
   const wood=loader.load('walnut.webp',invalidate)
   wood.wrapS=wood.wrapT=T.RepeatWrapping
@@ -359,31 +362,43 @@ export function buildSpace(canvas){
       flare(x,y-.141,z,.55,group)
     }
   }
+  let roomKey
   function update(c){
     const key=JSON.stringify(c)
     if(key===previous&&config===c)return
     previous=key;config=c
-    room.traverse(m=>{if(m.isMesh&&m.geometry!==face&&m.geometry!==cube)m.geometry.dispose()})
-    room.clear()
     cx=c.width/2;cz=c.depth/2
     common.halfRoom.value.set(cx,cz)
     common.recess.value=c.rail ? .22 : 0
     common.lines.value=c.finish==='lines'?1:0
     const pattern=c.finish==='floating'?'all':c.lighting
     common.edges.value.set(...[['window','all'],['back','corner','all'],['corner','all'],['all']].map(arr=>Number(arr.includes(pattern))))
-    architecture(c)
+    // Fixture edits keep the room and the existing GPU buffers intact.
+    const nextKey=[c.width,c.depth,c.rail,c.finish,pattern].join('/')
+    if(roomKey!==nextKey){
+      room.traverse(m=>{if(m.isMesh&&m.geometry!==face&&m.geometry!==cube)m.geometry.dispose()})
+      room.clear()
+      architecture(c)
+      roomKey=nextKey
+    }
+    fixtures.clear()
     picks=[]
     let count=0
     for(const type of ['spot','pendant']){
       for(const point of c.layout[type]){
         const {x,z}=point
-        const fixture=new T.Group()
+        const kind=type==='spot'?type:c.model
+        if(!templates.has(kind)){
+          const sample=new T.Group()
+          lamp(sample,type)
+          templates.set(kind,sample)
+        }
+        const fixture=templates.get(kind).clone()
         const safe=type==='spot' ? .1 : Math.min(.45,cx*.65,cz*.65)
         const worldX=(x-.5)*Math.max(.05,c.width-safe*2-common.recess.value)+common.recess.value/2
         const worldZ=(z-.5)*Math.max(.05,c.depth-safe*2)
         fixture.position.set(worldX,H,worldZ)
-        room.add(fixture)
-        lamp(fixture,type)
+        fixtures.add(fixture)
         const lightId=count
         const drop=type==='spot'?0:c.model==='petals'?.1:.7
         const handle={fixture,point,safe,lightId,drop}
@@ -419,7 +434,7 @@ export function buildSpace(canvas){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
     camera.aspect=w/h
-    camera.fov=clamp(84/Math.sqrt(camera.aspect),62,88)
+    camera.fov=clamp(84/Math.sqrt(camera.aspect),62,camera.aspect<.8?102:88)
     camera.updateProjectionMatrix()
     renderer.setSize(w,h,false)
     invalidate()
@@ -438,7 +453,7 @@ export function buildSpace(canvas){
   }
   canvas.onpointerdown=e=>{
     if(drag||e.button!==0)return
-    drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+    drag={x:e.clientX,y:e.clientY,id:e.pointerId,pending:e.pointerType==='touch'&&!canvas.closest('dialog')}
     planeY.constant=-H
     if(cast(e)){
       const pick=ray.intersectObjects(picks,true).find(h=>h.object.isMesh)
@@ -468,6 +483,11 @@ export function buildSpace(canvas){
   }
   canvas.onpointermove=e=>{
     if(!drag||drag.id!==e.pointerId)return
+    if(drag.pending){
+      const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y)
+      if(dx<7 || dy>dx)return
+      drag.pending=false
+    }
     if(drag.handle){
       if(!cast(e))return
       hit.sub(drag.start)
@@ -496,6 +516,7 @@ export function buildSpace(canvas){
   }
   reset.onclick=()=>{goalYaw=startAngle+Math.round((yaw-startAngle)/(2*PI))*2*PI;goalPitch=autoPitch;reset.hidden=true;invalidate()}
   return {update,show(active){
+    if(active===visible)return
     visible=active
     canvas.hidden=!active
     reset.hidden=!active||Math.abs(Math.sin((goalYaw-startAngle)/2))+Math.abs(goalPitch-autoPitch)<.01

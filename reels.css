@@ -1,30 +1,33 @@
-.reel-phone,.reel-feed,.reel-toggle{display:none}
+.reel-phone,.reel-toggle,.reel-exit,.reel-fit{display:none}
 @media (max-width:750px),(pointer:coarse) and (max-width:1024px){
+  html{scroll-behavior:auto}
   .reel-phone{display:block;flex:none;width:1.55em;height:auto}
   .preview{padding-right:1em;gap:.7em}
   .reel-toggle{display:grid;place-items:center;min-height:44px;min-width:44px}
   #works:not(.reel-mode) .section-head{flex-flow:row wrap;align-items:center;gap:14px}
   #works:not(.reel-mode) .section-head h2{flex:1}
   #works:not(.reel-mode) .filters{flex-basis:100%}
-  html:has(.reel-mode){scroll-snap-type:y proximity}
-  #works.reel-mode{padding:0;margin:0;border-radius:0;overflow:visible}
-  #works.reel-mode > :not(.reel-feed){display:none}
-  .reel-mode .reel-feed{display:block}
-  .reel{position:relative;overflow:hidden;height:100svh;height:100dvh;background:var(--ink);scroll-snap-align:start;scroll-snap-stop:always}
-  .reel img,.reel video{width:100%;height:100%;object-fit:cover;cursor:pointer}
-  .reel.whole img{object-fit:contain}
-  .reel-exit,.reel-bar{position:absolute;background:var(--page);color:var(--ink)}
-  .reel-exit{right:var(--pad);top:calc(16px + env(safe-area-inset-top));width:44px;height:44px;font:32px/1 Arial}
-  .reel-bar{bottom:calc(22px + env(safe-area-inset-bottom));left:var(--pad);right:var(--pad);border-radius:24px;min-height:54px;padding:4px 8px 4px 18px;display:flex;align-items:center;justify-content:space-between;gap:6px;overflow:hidden;font-size:clamp(15px,4.05vw,20px);line-height:1.12;font-weight:550}
-  .reel-bar button{padding:0 12px;min-height:44px;font-size:.88em;white-space:nowrap;font-weight:450}
-  .reel:has(video) .reel-bar::after{content:'';position:absolute;inset:auto 0 0;height:3px;background:var(--ink);transform:scaleX(var(--played,0));transform-origin:left;transition:transform .23s linear}
-  @supports (animation-timeline:view()){
-    @media(prefers-reduced-motion:no-preference){
-      .reel img,.reel video{animation:reel-enter linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
-      @keyframes reel-enter{from{transform:scale(1.075);opacity:.69}to{transform:none;opacity:1}}
-    }
+  html.has-reels{scroll-snap-type:y mandatory}
+  .has-reels #top,.has-reels .after-works{scroll-snap-align:start}
+  /* WebKit can force links inside an oversized snap area back to its start. */
+  @supports (-webkit-touch-callout:none) or (font:-apple-system-body){
+    html.has-reels{scroll-snap-type:y proximity}
+    .has-reels #top,.has-reels .after-works{scroll-snap-align:none}
   }
+  .has-reels #top{height:100svh}
+  #works.reel-mode{padding:0;margin:0;border-radius:0;overflow:visible}
+  .reel-mode .controls,.reel-mode .section-head{display:none}
+  .reel-mode .rail{display:block;overflow:visible;scroll-snap-type:none;margin:0;padding:0}
+  /* Safari changes dvh as it hides its toolbars. Keep all snap offsets fixed. */
+  .reel-mode .reel{position:relative;height:100vh;height:100lvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:var(--ink)}
+  .reel-mode .frame{height:100%;border-radius:0;cursor:pointer;aspect-ratio:auto}
+  .reel-mode .frame:active{opacity:1}
+  .reel-mode .whole img{object-fit:contain}
+  .reel-mode .reel-exit,.reel-mode figcaption{position:absolute;background:var(--page);color:var(--ink)}
+  .reel-mode .reel-exit{display:block;right:var(--pad);top:calc(16px + env(safe-area-inset-top));width:44px;height:44px;font:32px/1 Arial}
+  .reel-mode figcaption{bottom:calc(18px + env(safe-area-inset-bottom));bottom:calc(100lvh - 100dvh + 18px + env(safe-area-inset-bottom));left:var(--pad);right:var(--pad);border-radius:26px;min-height:52px;padding:4px 8px 4px 18px;gap:6px;overflow:hidden;font-size:clamp(15px,4.05vw,20px);line-height:1.12;font-weight:550}
+  .reel-mode figcaption button{display:block;color:inherit;margin:0;padding:0 12px;min-height:44px;font-size:.88em;white-space:nowrap;font-weight:450}
+  .reel-mode .frame:after{display:none}
+  .reel-mode figcaption:has(.play):after{content:'';position:absolute;inset:auto 0 0;height:3px;background:var(--ink);transform:scaleX(var(--progress,0));transform-origin:left;transition:transform .23s linear}
 }
 @media(max-width:350px){.preview img:nth-child(2){display:none}}
-.reel-exit,.reel-bar{transition:opacity .16s ease}
-.reel:not(.on-screen) :is(.reel-exit,.reel-bar){opacity:0;pointer-events:none}
