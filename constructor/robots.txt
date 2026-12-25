@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://sedrcoin.github.io/potolki/sitemap.xml

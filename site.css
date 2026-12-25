@@ -98,14 +98,12 @@ figcaption{justify-content:space-between;gap:10px;font-size:clamp(18px,1.48vw,32
 .solutions{padding-bottom:6vw}
 .solutions h3{margin:1em 0 .45em}
 .solutions p,#process p{max-width:48ch;color:#4c4a46}
-#process,#area{display:grid;grid-template-columns:1fr 1fr;gap:4vw}
+#process{display:grid;grid-template-columns:1fr 1fr;gap:4vw}
 #process{border-top:1px solid #c3c0bb}
 #process h2{position:sticky;top:6vw;align-self:start}
 #process article+article{border-top:1px solid #c3c0bb;padding-top:2em;margin-top:2em}
 #process h3{margin-bottom:.55em}
 #area{background:#222220;color:var(--page)}
-#area p{font-size:clamp(20px,1.78vw,40px);line-height:1.42;letter-spacing:-.035em;margin-bottom:1.35em;max-width:39ch}
-#area .cta{color:var(--ink);background:var(--page)}
 dialog{background:var(--page);color:var(--ink);padding:72px 42px 44px;border:0;width:560px}
 body:has(dialog[open]){overflow:hidden}
 dialog::backdrop{background:#191816de}
@@ -132,7 +130,7 @@ form button{width:100%}
 .rail figure{flex-basis:min(78vw,58svh)}
 .filters,.controls{gap:1.4em}
 .section-head{align-items:flex-start;flex-direction:column;gap:20px}
-.solutions,#process,#area{grid-template-columns:1fr;gap:42px}
+.solutions,#process{grid-template-columns:1fr;gap:42px}
 .solutions{padding-bottom:0}
 .solutions article:nth-child(even){transform:none}
 .solutions h3{margin-top:.7em}

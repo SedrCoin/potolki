@@ -47,7 +47,7 @@ const paused = new Set()
 function syncPlayback() {
   for (const v of videos) {
     const active = visible.has(v) && !document.hidden && !paused.has(v) &&
-      !viewer.open && !order.open && !v.closest('figure').hidden
+      !document.querySelector('dialog[open]') && !v.closest('figure').hidden
     if (active && v.paused) v.play().catch(() => {
       if (visible.has(v) && v.paused) v.closest('figure').querySelector('.play').textContent = 'Смотреть'
     })
@@ -176,7 +176,7 @@ if (!reduced.matches) {
   all('.frame, .block h2, .section-head, article').forEach(el => appear.observe(el))
 }
 
-const form = $('form')
+const form = $('#order form')
 const statusText = $('[role=status]')
 all('[data-order]').forEach(button => button.onclick = () => {
   if (!form.querySelector('button').disabled) {
