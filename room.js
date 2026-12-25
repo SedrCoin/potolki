@@ -40,7 +40,7 @@ export function createRoom(canvas){
     window.removeEventListener('scroll',deferScene)
     observer.disconnect()
     try{
-      const {buildSpace}=await import('./space.js?v=bbfb94b125')
+      const {buildSpace}=await import('./space.js?v=10bfdb47f1')
       space=buildSpace(studio.querySelector('#space'))
       space.update(config)
       draw()
