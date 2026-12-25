@@ -12,15 +12,14 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://sedrcoin.github.io/potolki/ceiling.webp">
 <meta property="og:url" content="https://sedrcoin.github.io/potolki/">
-<link rel="stylesheet" href="site.css?v=10bfdb47f1">
+<link rel="stylesheet" href="site.css?v=ca64c38d2b">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Service","serviceType":"Замер и монтаж натяжных потолков","url":"https://sedrcoin.github.io/potolki/","areaServed":["Санкт-Петербург","Ленинградская область","Петергоф","Пушкин","Стрельна","Павловск","Ломоносов"]}
 </script>
-<script defer src="site.js?v=10bfdb47f1"></script>
-<link rel="stylesheet" href="builder.css?v=10bfdb47f1">
-<script type="module" src="builder.js?v=10bfdb47f1"></script>
-<link rel="stylesheet" href="reels.css?v=10bfdb47f1">
-<script type="module" src="reels.js?v=10bfdb47f1"></script>
+<script defer src="site.js?v=ca64c38d2b"></script>
+<script type="module" src="order.js?v=ca64c38d2b"></script>
+<link rel="stylesheet" href="reels.css?v=ca64c38d2b">
+<script type="module" src="reels.js?v=ca64c38d2b"></script>
 </head>
 <body>
 <main>
@@ -28,10 +27,10 @@
 <header>
 <button id="menu" aria-expanded="false" aria-controls="nav">Меню</button>
 <nav id="nav" aria-label="Разделы сайта">
-<a href="#works">Работы</a><a href="#types">Решения</a><a href="#process">Монтаж</a><a href="#area">Конструктор</a>
+<a href="#works">Работы</a><a href="#types">Решения</a><a href="#process">Монтаж</a><a href="constructor.html">Конструктор</a>
 </nav>
 <button class="cta" data-order>Заказать замер</button>
-<button class="cta" data-cart hidden>Корзина <span></span></button>
+<a class="cta" href="constructor.html#cart" data-basket-link hidden>Корзина <span></span></a>
 </header>
 <div class="scene">
 <img class="ceiling" src="ceiling.webp" alt="Натяжной потолок со встроенным освещением" fetchpriority="high">
@@ -175,66 +174,9 @@
 <article><h3>Установка</h3><p>Закрепляем профиль и закладные для светильников, прокладываем проводку. Натягиваем полотно и вместе с вами проверяем свет.</p></article>
 </div>
 </section>
-<section id="area" aria-labelledby="calc-title">
-  <div class="builder-head">
-    <h2 id="calc-title">Конструктор</h2>
-    <button class="bag" data-cart hidden>Корзина <span></span></button>
-  </div>
-  <div class="builder">
-    <div class="studio-slot">
-    <div class="studio">
-      <img id="room-image" src="studio.webp" alt="" loading="lazy">
-      <canvas id="model" aria-label="Интерьер комнаты"></canvas>
-      <canvas id="space" aria-label="Обзор потолка из комнаты" tabindex="0" hidden></canvas>
-      <div class="views" role="group" aria-label="Ракурс">
-        <button data-view="room" aria-pressed="true">3D</button>
-        <button data-view="plan" aria-pressed="false">План</button>
-      </div>
-      <button id="reset-camera" hidden>Вернуть ракурс</button>
-      <button id="expand-room" aria-label="На весь экран" title="На весь экран">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5M3 12v5h5m4 0h5v-5"/></svg>
-      </button>
-      <p class="hint" hidden></p>
-    </div>
-    </div>
-    <form id="estimate" novalidate>
-      <div class="config-tabs" role="group" aria-label="Настройки комнаты">
-        <button type="button" aria-pressed="true" data-panel="room">Потолок</button>
-        <button type="button" aria-pressed="false" data-panel="light">Освещение</button>
-      </div>
-      <div class="configuration" data-active="room">
-        <div class="room-options">
-        <label class="finish">Полотно<select id="finish" name="finish"></select></label>
-        <div class="quantity">
-          <div>Площадь<button id="dimensions" type="button" aria-label="Изменить размеры комнаты"></button></div>
-          <label class="measure"><input name="area" inputmode="decimal" aria-label="Площадь комнаты" autocomplete="off"><b>м²</b></label>
-        </div>
-        <div class="quantity">
-          <div>Скрытый карниз<small id="rail-price"></small></div>
-          <button type="button" id="cornice" aria-pressed="false">Добавить</button>
-        </div>
-        </div>
-        <div class="light-options">
-        <label class="quantity">
-          <span>Подсветка<small id="led-price"></small></span>
-          <select name="led" aria-label="Расположение подсветки">
-            <option value="none">Нет</option>
-            <option value="window">У окна</option>
-            <option value="back">Одна стена</option>
-            <option value="corner">Две стены</option>
-            <option value="all">По периметру</option>
-          </select>
-        </label>
-        <div id="quantities"></div>
-        </div>
-      </div>
-      <div class="result">
-        <div><small id="estimate-note">Примерно с монтажом</small>
-        <output id="amount" aria-live="polite"></output></div>
-        <button class="cta" id="add">В корзину</button>
-      </div>
-    </form>
-  </div>
+<section id="area" class="builder-entry" aria-labelledby="calc-title">
+  <h2 id="calc-title">Конструктор</h2>
+  <a class="cta" href="constructor.html">Открыть 3D-конструктор</a>
 </section>
 <footer class="contact">
   <h2>Записаться на замер</h2>
@@ -243,26 +185,6 @@
 </main>
 <dialog id="reels" aria-label="Рилсы с объектов">
   <button class="reel-exit" aria-label="Закрыть рилсы" autofocus>×</button>
-</dialog>
-<dialog id="large-room" aria-label="Просмотр потолка на весь экран"></dialog>
-<dialog id="size" aria-labelledby="size-heading">
-  <button class="close" aria-label="Закрыть" autofocus>×</button>
-  <h2 id="size-heading">Размеры комнаты</h2>
-  <form id="size-form">
-    <label>Ширина, м<input inputmode="decimal" name="width" required></label>
-    <label>Длина стены с окном, м<input inputmode="decimal" name="depth" required></label>
-    <p id="size-error" aria-live="polite"></p>
-    <button class="cta">Применить</button>
-  </form>
-</dialog>
-<dialog id="cart" aria-labelledby="cart-title">
-  <button class="close" aria-label="Закрыть" autofocus>×</button>
-  <h2 id="cart-title">Корзина</h2>
-  <div id="rooms"></div>
-  <div class="cart-end"><p>Итого <strong id="cart-total"></strong></p>
-  <button class="cta" id="checkout" data-order>Заказать замер</button>
-  <button id="another">Ещё комната</button>
-  <button id="save-estimate">Скачать смету</button></div>
 </dialog>
 <dialog id="order" aria-labelledby="heading"><button class="close" aria-label="Закрыть" autofocus>×</button>
 <h2 id="heading">Заказать замер</h2>

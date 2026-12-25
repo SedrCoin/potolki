@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Конструктор натяжных потолков</title>
+<meta name="description" content="Подберите полотно, карниз и освещение, посмотрите потолок в 3D и соберите предварительную смету.">
+<link rel="canonical" href="https://sedrcoin.github.io/potolki/constructor.html">
+<link rel="stylesheet" href="site.css?v=ca64c38d2b">
+<link rel="stylesheet" href="builder.css?v=ca64c38d2b">
+<script type="module" src="builder.js?v=ca64c38d2b"></script>
+</head>
+<body class="constructor-page">
+<main class="studio" data-view="room" aria-label="Конструктор потолков">
+  <img id="room-image" src="studio.webp" alt="">
+  <canvas id="model" aria-label="План комнаты" hidden></canvas>
+  <canvas id="space" aria-label="Обзор потолка из комнаты" tabindex="0" hidden></canvas>
+  <div class="studio-top">
+    <a class="studio-back" href="./" aria-label="На главную" title="На главную">‹</a>
+    <div class="views" role="group" aria-label="Ракурс">
+      <button data-view="room" aria-pressed="true">3D</button>
+      <button data-view="plan" aria-pressed="false">План</button>
+    </div>
+    <button class="studio-bag" data-cart hidden>Корзина <span></span></button>
+    <div class="quick-actions" role="group" aria-label="Настройки комнаты">
+      <button data-settings="room">Потолок</button>
+      <button data-settings="light">Освещение</button>
+      <button data-size>Размеры</button>
+    </div>
+  </div>
+  <div class="camera-controls" role="group" aria-label="Управление камерой" hidden>
+    <button id="zoom-in" aria-label="Приблизить" title="Приблизить">+</button>
+    <button id="zoom-out" aria-label="Отдалить" title="Отдалить">−</button>
+    <button id="reset-camera" aria-label="Вернуть ракурс" title="Вернуть ракурс" disabled>↺</button>
+  </div>
+  <div class="studio-bottom">
+    <p class="hint" hidden></p>
+    <div class="result">
+      <div><small id="estimate-note"></small><output id="amount" aria-live="polite"></output></div>
+      <button class="cta" id="add" type="submit" form="estimate">В корзину</button>
+    </div>
+  </div>
+</main>
+<dialog id="settings" aria-labelledby="settings-heading" class="settings-sheet">
+  <div class="sheet-grab" aria-hidden="true"></div>
+  <button class="close" aria-label="Закрыть" autofocus>×</button>
+  <h2 id="settings-heading">Настройки комнаты</h2>
+  <form id="estimate" novalidate>
+      <div class="config-tabs" role="group" aria-label="Настройки комнаты">
+        <button type="button" aria-pressed="true" data-panel="room">Потолок</button>
+        <button type="button" aria-pressed="false" data-panel="light">Освещение</button>
+      </div>
+      <div class="configuration" data-active="room">
+        <div class="room-options">
+        <label class="finish">Полотно<select id="finish" name="finish"></select></label>
+        <div class="quantity">
+          <div>Площадь<button id="dimensions" type="button" aria-label="Изменить размеры комнаты"></button></div>
+          <label class="measure"><input name="area" inputmode="decimal" aria-label="Площадь комнаты" autocomplete="off"><b>м²</b></label>
+        </div>
+        <div class="quantity">
+          <div>Скрытый карниз<small id="rail-price"></small></div>
+          <button type="button" id="cornice" aria-pressed="false">Добавить</button>
+        </div>
+        </div>
+        <div class="light-options" hidden>
+        <label class="quantity">
+          <span>Подсветка<small id="led-price"></small></span>
+          <select name="led" aria-label="Расположение подсветки">
+            <option value="none">Нет</option>
+            <option value="window">У окна</option>
+            <option value="back">Одна стена</option>
+            <option value="corner">Две стены</option>
+            <option value="all">По периметру</option>
+          </select>
+        </label>
+        <p id="included-light" hidden>Подсветка по периметру включена</p>
+        <div id="quantities"></div>
+        </div>
+      </div>
+  </form>
+  <button class="cta settings-done" type="button" data-done>Готово</button>
+</dialog>
+<dialog id="size" aria-labelledby="size-heading" class="settings-sheet">
+  <div class="sheet-grab" aria-hidden="true"></div>
+  <button class="close" aria-label="Закрыть" autofocus>×</button>
+  <h2 id="size-heading">Размеры комнаты</h2>
+  <form id="size-form">
+    <label>Ширина, м<input inputmode="decimal" name="width" required></label>
+    <label>Длина стены с окном, м<input inputmode="decimal" name="depth" required></label>
+    <p id="size-error" aria-live="polite"></p>
+    <button class="cta">Применить</button>
+  </form>
+</dialog>
+<dialog id="cart" aria-labelledby="cart-title">
+  <button class="close" aria-label="Закрыть" autofocus>×</button>
+  <h2 id="cart-title">Корзина</h2>
+  <div id="rooms"></div>
+  <div class="cart-end"><p>Итого <strong id="cart-total"></strong></p>
+  <button class="cta" id="checkout" data-order>Заказать замер</button>
+  <button id="another">Ещё комната</button>
+  <button id="save-estimate">Скачать смету</button></div>
+</dialog>
+<dialog id="order" aria-labelledby="heading"><button class="close" aria-label="Закрыть" autofocus>×</button>
+<h2 id="heading">Заказать замер</h2>
+<form data-demo>
+<p id="quote-summary" hidden></p>
+<fieldset>
+<label>Имя<input name="name" autocomplete="given-name" maxlength="60"></label>
+<label>Телефон<input required name="phone" type="tel" autocomplete="tel" maxlength="24" placeholder="+7"></label>
+<label>Город или район<input name="area" maxlength="80"></label>
+<p class="demo-note">Отправка пока не подключена. Заявку можно скачать на своё устройство.</p>
+<button class="cta">Скачать заявку</button></fieldset></form>
+<p role="status"></p></dialog>
+</body>
+</html>

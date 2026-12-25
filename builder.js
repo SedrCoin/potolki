@@ -1,57 +1,33 @@
-import { createRoom } from './room.js?v=10bfdb47f1'
+import { createRoom } from './room.js?v=ca64c38d2b'
+import './order.js?v=ca64c38d2b'
+import { finishes, fields, models, round, money, number, storageKey, lengths, lines, total, grandTotal, estimateText, readBasket, updateOrderEstimate } from './basket.js?v=ca64c38d2b'
 
-// Примерные ставки с монтажом, в рублях. Материалы и работы считаются один раз.
-const finishes = {
-  matte: ['Матовый',800],
-  floating: ['Парящий с подсветкой',1100],
-  lines: ['Световые линии',1350],
-  tracks: ['Трековый свет',1500]
-}
-const fields = {
-  area: ['Площадь','м²',0],
-  cornice: ['Скрытый карниз','м',1800],
-  led: ['Подсветка','м',900],
-  pendant: ['Люстры','шт.',1200],
-  spot: ['Точечные светильники','шт.',500]
-}
 const $ = s => document.querySelector(s)
 const form = $('#estimate')
 const finish = $('#finish')
 const cart = $('#cart')
-const money = x => x.toLocaleString('ru-RU',{maximumFractionDigits:2}) + ' ₽'
-const number = x => String(x).replace('.',',')
 const room = createRoom($('#model'))
-const studio=$('.studio')
-const largeRoom=$('#large-room')
-const expand=$('#expand-room')
+const settings=$('#settings')
 const panels=[...form.querySelectorAll('[data-panel]')]
+const add=$('#add')
 function selectPanel(value) {
-  $('.configuration').dataset.active=value
+  $('.room-options').hidden=value!=='room'
+  $('.light-options').hidden=value!=='light'
   for(const btn of panels)btn.setAttribute('aria-pressed',btn.dataset.panel===value)
 }
 for(const btn of panels)btn.onclick=()=>selectPanel(btn.dataset.panel)
-function expandLabel(text) {
-  expand.title=text
-  expand.setAttribute('aria-label',text)
-}
-expand.onclick=()=>{
-  if(largeRoom.open){largeRoom.close();return}
-  largeRoom.append(studio)
-  expandLabel('Свернуть')
-  largeRoom.showModal()
-  expand.focus({preventScroll:true})
-}
-largeRoom.onclose=()=>{
-  $('.studio-slot').append(studio)
-  expandLabel('На весь экран')
-  expand.focus({preventScroll:true})
-}
-const storageKey = 'potolki-basket-v2'
-let items = []
+document.querySelectorAll('[data-settings]').forEach(button=>{
+  button.onclick=()=>{
+    selectPanel(button.dataset.settings)
+    settings.showModal()
+  }
+})
+$('[data-done]').onclick=()=>settings.close()
+
+let items = readBasket()
 let editing = null
 let current
 const rows = {}
-const round = value=>Math.round(value*100)/100
 const parse = str => {
   const clean=str.trim().replace(',','.')
   return /^\d+(\.\d{0,2})?$/.test(clean)?Number(clean):NaN
@@ -66,7 +42,6 @@ const autoSize = m2 => {
   return {width,depth:round(m2/width)}
 }
 const empty = () => ({finish:'matte',area:20,...autoSize(20),rail:false,lighting:'none',cornice:0,led:0,pendant:0,model:'globe',spot:0,layout:{pendant:[],spot:[]}})
-const models={globe:'Люстра с плафонами',petals:'LED-люстра'}
 const maxPendants=area=>Math.min(8,Math.ceil(area/20))
 const model=document.createElement('select')
 model.setAttribute('aria-label','Вид люстры')
@@ -106,22 +81,6 @@ for(const key of ['pendant','spot']){
   $('#quantities').append(row)
   rows[key]={buttons,count,note:description.querySelector('small')}
 }
-function lengths(config){
-  const {width:w,depth:d}=config
-  const metres={none:0,back:w,window:d,corner:w+d,all:2*(w+d)}
-  config.cornice=config.rail?d:0
-  config.led=config.finish==='floating'?0:round(metres[config.lighting])
-}
-function lines(config){
-  return Object.entries(fields).filter(([k])=>config[k]>0).map(([k,[name,unit,price]])=>{
-    const rate = k==='area'?finishes[config.finish][1]:price
-    const sum = Math.round(rate*config[k]*100)/100
-    const label=k==='area'?'Полотно с монтажом':k==='pendant'?models[config.model]:name
-    return {text:label+' '+number(config[k])+' '+unit+' × '+money(rate),sum}
-  })
-}
-const total = config => lines(config).reduce((s,l)=>s+l.sum,0)
-const grandTotal = ()=>items.reduce((s,c)=>s+total(c),0)
 function refresh(){
   current.finish=finish.value
   current.lighting=light.value
@@ -135,6 +94,7 @@ function refresh(){
   const included=current.finish==='floating'
   light.disabled=included
   light.closest('label').hidden=included
+  $('#included-light').hidden=!included
   $('#led-price').textContent=current.led?price(current.led,'led'):money(fields.led[2])+' / м'
   const limit=maxPendants(current.area)
   current.pendant=Math.min(limit,current.pendant)
@@ -148,7 +108,7 @@ function refresh(){
   area.setAttribute('aria-invalid',!valid)
   $('#estimate-note').textContent=valid?'С монтажом, '+money(finishes[current.finish][1])+' / м²':'Площадь от 1 до 500 м²'
   $('#amount').textContent=valid?'≈ '+money(total(current)):''
-  $('#add').disabled=!valid
+  add.disabled=!valid
   room.set(current)
 }
 function load(config,id=null){
@@ -159,7 +119,7 @@ function load(config,id=null){
   finish.value=current.finish
   light.value=current.lighting
   area.value=number(current.area)
-  $('#add').textContent=id===null?'В корзину':'Сохранить'
+  add.textContent=id===null?'В корзину':'Сохранить'
   refresh()
 }
 finish.onchange=light.onchange=refresh
@@ -170,12 +130,46 @@ area.oninput=()=>{
   if(n>=1&&n<=500&&n!==current.area)Object.assign(current,{area:n},autoSize(n))
   refresh()
 }
-$('#dimensions').onclick=()=>{
+function showDimensions(){
   sizes.elements.width.value=number(current.width)
   sizes.elements.depth.value=number(current.depth)
   $('#size-error').textContent=''
   dims.showModal()
 }
+$('#dimensions').onclick=$('[data-size]').onclick=showDimensions
+for(const sheet of [settings,dims]){
+  let pressedOutside=false
+  const outside=event=>{
+    const rect=sheet.getBoundingClientRect()
+    return event.target===sheet&&(event.clientX<rect.left||event.clientX>rect.right||
+      event.clientY<rect.top||event.clientY>rect.bottom)
+  }
+  sheet.addEventListener('pointerdown',event=>{pressedOutside=outside(event)})
+  sheet.addEventListener('click',event=>{
+    if(pressedOutside&&outside(event))sheet.close()
+    pressedOutside=false
+  })
+
+  const grip=sheet.querySelector('.sheet-grab')
+  let swipe
+  grip.onpointerdown=event=>{
+    if(swipe || event.button!==0)return
+    grip.setPointerCapture(event.pointerId)
+    swipe={id:event.pointerId,startY:event.clientY}
+  }
+  grip.onpointermove=event=>{
+    if(swipe?.id!==event.pointerId)return
+    sheet.style.setProperty('--sheet-offset',Math.max(0,event.clientY-swipe.startY)+'px')
+  }
+  grip.onpointerup=event=>{
+    if(swipe?.id===event.pointerId&&event.clientY-swipe.startY>55)sheet.close()
+  }
+  grip.onlostpointercapture=()=>{
+    sheet.style.removeProperty('--sheet-offset')
+    swipe=null
+  }
+}
+
 sizes.onsubmit=e=>{
   e.preventDefault()
   const width=parse(sizes.elements.width.value),depth=parse(sizes.elements.depth.value)
@@ -192,7 +186,7 @@ sizes.onsubmit=e=>{
 form.onsubmit=e=>{
   e.preventDefault()
   refresh()
-  if($('#add').disabled)return
+  if(settings.open || add.disabled)return
   if(editing===null)items.push(structuredClone(current))
   else items[editing]=structuredClone(current)
   save()
@@ -209,11 +203,7 @@ function updateCart(){
     btn.hidden=!items.length
     btn.querySelector('span').textContent='('+items.length+')'
   })
-  $('header [data-order]').hidden=!!items.length
-  const summary=$('#quote-summary')
-  summary.hidden=!items.length
-  summary.textContent=items.length?'Смета на '+number(round(items.reduce((sum,c)=>sum+c.area,0)))+' м², '+money(grandTotal()):''
-  $('#order form').dataset.estimate=items.length?estimateText():''
+  updateOrderEstimate(items)
 }
 function showCart(){
   const target=$('#rooms')
@@ -231,7 +221,7 @@ function showCart(){
     const actions=node('div','','cart-actions')
     const edit=node('button','Изменить')
     const remove=node('button','Удалить')
-    edit.onclick=()=>{load(config,i); cart.close(); $('#area').scrollIntoView()}
+    edit.onclick=()=>{load(config,i); cart.close(); $('[data-settings=room]').focus({preventScroll:true})}
     remove.onclick=()=>{
       items.splice(i,1)
       if(editing===i)load(empty())
@@ -244,19 +234,13 @@ function showCart(){
     el.append(actions)
     target.append(el)
   })
-  $('#cart-total').textContent=money(grandTotal())
+  $('#cart-total').textContent=money(grandTotal(items))
   if(!cart.open)cart.showModal()
 }
 document.querySelectorAll('[data-cart]').forEach(btn=>btn.onclick=showCart)
-$('#another').onclick=()=>{load(empty());cart.close();$('#area').scrollIntoView()}
-function estimateText(){
-  return ['Натяжные потолки. Предварительная смета с монтажом','',
-    ...items.flatMap((c,i)=>['Комната '+(i+1)+'. '+finishes[c.finish][0],
-      ...lines(c).map(l=>l.text+' = '+money(l.sum)), 'За комнату '+money(total(c)), '']),
-    'Итого '+money(grandTotal()),'Цены ориентировочные.'].join('\n')
-}
+$('#another').onclick=()=>{load(empty());cart.close();$('[data-settings=room]').focus({preventScroll:true})}
 $('#save-estimate').onclick=()=>{
-  const text=estimateText()
+  const text=estimateText(items)
   const link=document.createElement('a')
   link.download='Смета потолков.txt'
   link.href=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'}))
@@ -264,18 +248,19 @@ $('#save-estimate').onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
 document.querySelectorAll('[data-view]').forEach(btn=>btn.onclick=()=>room.view(btn.dataset.view))
-try{
- const stored=JSON.parse(localStorage.getItem(storageKey))
- if(Array.isArray(stored))items=stored.filter(c=>c && Object.hasOwn(finishes,c.finish)
-  && Number.isFinite(c.area)&&c.area>=1&&c.area<=500&&c.width>0&&c.depth>0
-  && ['none','window','back','corner','all'].includes(c.lighting)
-  && Number.isInteger(c.spot)&&c.spot>=0&&c.spot<=64&&Number.isInteger(c.pendant)&&c.pendant>=0&&c.pendant<=8
-  && ['spot','pendant'].every(k=>Array.isArray(c.layout?.[k])&&c.layout[k].length===c[k]&&
-     c.layout[k].every(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=0&&p.x<=1&&p.z>=0&&p.z<=1)))
-}catch{}
-items.forEach(c=>{
-  if(!Object.hasOwn(models,c.model))c.model='globe'
-  lengths(c)
-})
 load(empty())
 updateCart()
+
+if(location.hash==='#cart'){
+  history.replaceState(null,'',location.pathname+location.search)
+  if(items.length)showCart()
+}
+window.addEventListener('pageshow',event=>{
+  if(!event.persisted)return
+  items=readBasket()
+  updateCart()
+  if(cart.open){
+    if(items.length)showCart()
+    else cart.close()
+  }
+})

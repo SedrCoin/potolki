@@ -26,6 +26,7 @@ function arrange(config,key){
 export function createRoom(canvas){
   const ctx=canvas.getContext('2d')
   const studio=canvas.parentElement, hint=studio.querySelector('.hint')
+  const topControls=studio.querySelector('.studio-top'),bottomControls=studio.querySelector('.studio-bottom')
   let mode='room', config, width, height, drag, targets=[], space
   let scale, centerX, centerY
   const project=(x,z)=>[centerX+(x-.5)*config.width*scale,centerY-(z-.5)*config.depth*scale]
@@ -40,9 +41,8 @@ export function createRoom(canvas){
     window.removeEventListener('scroll',deferScene)
     observer.disconnect()
     try{
-      const {buildSpace}=await import('./space.js?v=10bfdb47f1')
+      const {buildSpace}=await import('./space.js?v=ca64c38d2b')
       space=buildSpace(studio.querySelector('#space'))
-      space.update(config)
       draw()
     }catch(error){
       console.warn('3D',error)
@@ -79,9 +79,10 @@ export function createRoom(canvas){
   }
   function board(){
     const {width:w,depth:d}=config
-    const top=width<500?52:80
-    const bottom=config.spot||config.pendant?57:39
-    scale=Math.min((width-66)/w,(height-top-bottom)/d)
+    const bounds=studio.getBoundingClientRect()
+    const top=topControls.getBoundingClientRect().bottom-bounds.top+12
+    const bottom=bounds.bottom-bottomControls.getBoundingClientRect().top+24
+    scale=Math.min((width-66)/w,Math.max(1,height-top-bottom)/d)
     centerX=width/2
     centerY=top+(height-top-bottom)/2
     const rim=[[0,0],[1,0],[1,1],[0,1],[0,0]].map(([x,z])=>project(x,z))
@@ -130,22 +131,31 @@ export function createRoom(canvas){
     if(!width||!height)return
     targets=[]
     ctx.clearRect(0,0,width,height)
+    hint.hidden=!config.spot&&!config.pendant
+    hint.textContent='Перемещайте светильники'
     board()
     const fixtures=[]
     for(const key of ['spot','pendant'])config.layout[key].forEach((point,index)=>fixtures.push({key,point,index}))
     fixtures.sort((a,b)=>a.point.z-b.point.z).forEach(fixture)
     canvas.classList.toggle('movable',!!fixtures.length)
-    hint.hidden=!fixtures.length
-    hint.textContent='Перемещайте светильники'
     canvas.setAttribute('aria-label','Потолок '+config.area+' м². Люстр '+config.pendant+', светильников '+config.spot)
   }
-  new ResizeObserver(()=>{
-    width=canvas.clientWidth;height=canvas.clientHeight
-    const dpr=Math.min(2,window.devicePixelRatio||1)
-    canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)
-    ctx.setTransform(dpr,0,0,dpr,0,0)
-    draw()
-  }).observe(canvas)
+  let resizeFrame
+  const resizeObserver=new ResizeObserver(()=>{
+    cancelAnimationFrame(resizeFrame)
+    resizeFrame=requestAnimationFrame(()=>{
+      if(mode!=='plan')return
+      width=canvas.clientWidth;height=canvas.clientHeight
+      const dpr=Math.min(2,window.devicePixelRatio||1)
+      const pixelWidth=Math.round(width*dpr),pixelHeight=Math.round(height*dpr)
+      if(canvas.width!==pixelWidth||canvas.height!==pixelHeight){
+        canvas.width=pixelWidth;canvas.height=pixelHeight
+      }
+      ctx.setTransform(dpr,0,0,dpr,0,0)
+      draw()
+    })
+  })
+  for(const element of [canvas,topControls,bottomControls])resizeObserver.observe(element)
   const mouse=e=>{
     const rect=canvas.getBoundingClientRect()
     return [e.clientX-rect.left,e.clientY-rect.top]
@@ -156,16 +166,11 @@ export function createRoom(canvas){
     const target=[...targets].reverse().find(t=>Math.hypot(t.center[0]-x,t.center[1]-y)<=t.r)
     if(!target)return
     canvas.setPointerCapture(e.pointerId)
-    drag={x,y,target,id:e.pointerId,pending:e.pointerType==='touch'&&!canvas.closest('dialog')}
+    drag={x,y,target,id:e.pointerId}
   }
   canvas.onpointermove=e=>{
     if(!drag||drag.id!==e.pointerId)return
     const [x,y]=mouse(e)
-    if(drag.pending){
-      const dx=Math.abs(x-drag.x),dy=Math.abs(y-drag.y)
-      if(dx<7||dy>dx)return
-      drag.pending=false
-    }
     const {point,p,w,d,inset}=drag.target
     point.x=clamp(.5+(p[0]+x-drag.x-centerX-inset*scale/2)/(w*scale),.02,.98)
     point.z=clamp(.5-(p[1]+y-drag.y-centerY)/(d*scale),.02,.98)

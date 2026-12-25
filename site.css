@@ -246,3 +246,7 @@ form button{width:100%}
   .preview img{width:2.1em}
   #menu{gap:6px}
 }
+
+.builder-entry{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding:clamp(24px,5vw,86px) var(--pad)}
+.builder-entry h2{font-size:clamp(30px,7vw,100px)}
+.builder-entry .cta,header a.cta{display:inline-flex;align-items:center;gap:.3em;border-radius:100px}

@@ -1,4 +1,4 @@
-import * as T from './graphics.js?v=10bfdb47f1'
+import * as T from './graphics.js?v=ca64c38d2b'
 
 const H=2.85
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi))
@@ -141,7 +141,12 @@ export function buildSpace(canvas){
   outside.colorSpace=T.SRGBColorSpace
   let config,previous,cx,cz,visible=false,scheduled=false,drag,autoPitch=.5
   let yaw=startAngle,goalYaw=yaw,pitch=.5,goalPitch=pitch,last=0
-  const reset=document.querySelector('#reset-camera')
+  let baseFov=72,zoom=1,goalZoom=1
+  const pointers=new Map()
+  const controls=document.querySelector('.camera-controls')
+  const reset=controls.querySelector('#reset-camera')
+  const zoomIn=controls.querySelector('#zoom-in')
+  const zoomOut=controls.querySelector('#zoom-out')
   const common={
     halfRoom:{value:new T.Vector2()},edges:{value:new T.Vector4()},
     grain:{value:wood},height:{value:H},recess:{value:0},
@@ -410,7 +415,7 @@ export function buildSpace(canvas){
     }
     common.lights.value=count
     autoPitch=clamp(Math.atan2(H-1.19,cz*1.86)+.134,.27,1.14)
-    if(reset.hidden)pitch=goalPitch=autoPitch
+    if(reset.disabled)pitch=goalPitch=autoPitch
     invalidate()
   }
   function render(now){
@@ -420,12 +425,18 @@ export function buildSpace(canvas){
     const alpha=1-Math.exp(-dt*(drag?24:12))
     yaw+=(goalYaw-yaw)*alpha
     pitch+=(goalPitch-pitch)*alpha
-    const sx=Math.sin(yaw),sz=Math.cos(yaw)
+    zoom+=(goalZoom-zoom)*alpha
+    const fov=2*Math.atan(Math.tan(baseFov*PI/360)/zoom)*180/PI
+    if(Math.abs(camera.fov-fov)>.005){
+      camera.fov=fov
+      camera.updateProjectionMatrix()
+    }
+    const sx=Math.sin(startAngle),sz=Math.cos(startAngle)
     const radius=.925/Math.hypot(sx/cx,sz/cz)
     camera.position.set(sx*radius,1.19,sz*radius)
     camera.rotation.set(pitch,yaw,0,'YXZ')
     renderer.render(scene,camera)
-    if(Math.abs(yaw-goalYaw)+Math.abs(pitch-goalPitch)>.00025)invalidate()
+    if(Math.abs(yaw-goalYaw)+Math.abs(pitch-goalPitch)+Math.abs(zoom-goalZoom)>.00025)invalidate()
   }
   function invalidate(){
     if(!scheduled&&visible){scheduled=true;requestAnimationFrame(render)}
@@ -434,7 +445,7 @@ export function buildSpace(canvas){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
     camera.aspect=w/h
-    camera.fov=clamp(84/Math.sqrt(camera.aspect),62,camera.aspect<.8?102:88)
+    baseFov=clamp(84/Math.sqrt(camera.aspect),62,camera.aspect<.8?102:88)
     camera.updateProjectionMatrix()
     renderer.setSize(w,h,false)
     invalidate()
@@ -442,9 +453,23 @@ export function buildSpace(canvas){
   new ResizeObserver(resize).observe(canvas)
   function turn(dx,dy){
     goalYaw+=dx
-    goalPitch=clamp(goalPitch-dy,.04,1.565)
-    reset.hidden=false
+    goalPitch=clamp(goalPitch+dy,-.75,1.53)
+    updateControls()
     invalidate()
+  }
+  function updateControls(){
+    zoomIn.disabled=goalZoom>=2.6
+    zoomOut.disabled=goalZoom<=.75
+    reset.disabled=Math.abs(Math.sin((goalYaw-startAngle)/2))+Math.abs(goalPitch-autoPitch)+Math.abs(goalZoom-1)<.001
+  }
+  function magnify(ratio){
+    goalZoom=clamp(goalZoom*ratio,.75,2.6)
+    updateControls()
+    invalidate()
+  }
+  function pinchDistance(){
+    const [a,b]=pointers.values()
+    return Math.hypot(a.x-b.x,a.y-b.y)
   }
   function cast(e){
     const box=canvas.getBoundingClientRect()
@@ -452,8 +477,15 @@ export function buildSpace(canvas){
     return ray.ray.intersectPlane(planeY,hit)
   }
   canvas.onpointerdown=e=>{
-    if(drag||e.button!==0)return
-    drag={x:e.clientX,y:e.clientY,id:e.pointerId,pending:e.pointerType==='touch'&&!canvas.closest('dialog')}
+    if(e.button!==0||pointers.size>=2||pointers.has(e.pointerId))return
+    if(pointers.size&&e.pointerType!=='touch')return
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    canvas.setPointerCapture(e.pointerId)
+    if(pointers.size===2){
+      drag=null
+      return
+    }
+    drag={id:e.pointerId}
     planeY.constant=-H
     if(cast(e)){
       const pick=ray.intersectObjects(picks,true).find(h=>h.object.isMesh)
@@ -479,16 +511,20 @@ export function buildSpace(canvas){
         drag.start=hit.clone().sub(handle.fixture.position)
       }
     }
-    canvas.setPointerCapture(e.pointerId)
   }
   canvas.onpointermove=e=>{
-    if(!drag||drag.id!==e.pointerId)return
-    if(drag.pending){
-      const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y)
-      if(dx<7 || dy>dx)return
-      drag.pending=false
+    const point=pointers.get(e.pointerId)
+    if(!point)return
+    const dx=e.clientX-point.x,dy=e.clientY-point.y
+    const oldDistance=pointers.size===2?pinchDistance():0
+    point.x=e.clientX
+    point.y=e.clientY
+    if(pointers.size===2){
+      const distance=pinchDistance()
+      if(oldDistance>0&&distance>0)magnify(distance/oldDistance)
+      return
     }
-    if(drag.handle){
+    if(drag?.handle){
       if(!cast(e))return
       hit.sub(drag.start)
       const {fixture,point,safe,lightId}=drag.handle
@@ -505,21 +541,41 @@ export function buildSpace(canvas){
       invalidate()
       return
     }
-    const factor=2.44/Math.max(340,Math.min(880,canvas.clientWidth))
-    turn((e.clientX-drag.x)*factor,(e.clientY-drag.y)*factor*.66)
-    drag.x=e.clientX;drag.y=e.clientY
+    const factor=2.5/Math.max(300,Math.min(880,canvas.clientWidth))/goalZoom
+    turn(dx*factor,dy*factor)
   }
-  canvas.onlostpointercapture=()=>{drag=null}
+  function release(e){
+    pointers.delete(e.pointerId)
+    if(drag?.id===e.pointerId)drag=null
+  }
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release
+  canvas.addEventListener('wheel',e=>{
+    e.preventDefault()
+    const delta=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*canvas.clientHeight:e.deltaY
+    magnify(Math.exp(-delta*.002))
+  },{passive:false})
   canvas.onkeydown=e=>{
-    const d={ArrowLeft:[.11,0],ArrowRight:[-.11,0],ArrowUp:[0,-.09],ArrowDown:[0,.09]}[e.key]
-    if(d){e.preventDefault();turn(...d)}
+    const direction={ArrowLeft:[.11,0],ArrowRight:[-.11,0],ArrowUp:[0,.09],ArrowDown:[0,-.09]}[e.key]
+    if(direction){e.preventDefault();turn(...direction)}
+    if(e.key==='+'||e.key==='='){e.preventDefault();magnify(1.2)}
+    if(e.key==='-'){e.preventDefault();magnify(1/1.2)}
+    if(e.key==='0'){e.preventDefault();reset.click()}
   }
-  reset.onclick=()=>{goalYaw=startAngle+Math.round((yaw-startAngle)/(2*PI))*2*PI;goalPitch=autoPitch;reset.hidden=true;invalidate()}
+  zoomIn.onclick=()=>magnify(1.2)
+  zoomOut.onclick=()=>magnify(1/1.2)
+  reset.onclick=()=>{
+    goalYaw=startAngle+Math.round((yaw-startAngle)/(2*PI))*2*PI
+    goalPitch=autoPitch
+    goalZoom=1
+    updateControls()
+    invalidate()
+  }
   return {update,show(active){
     if(active===visible)return
     visible=active
     canvas.hidden=!active
-    reset.hidden=!active||Math.abs(Math.sin((goalYaw-startAngle)/2))+Math.abs(goalPitch-autoPitch)<.01
+    controls.hidden=!active
     if(active)resize()
+    else{pointers.clear();drag=null}
   }}
 }
